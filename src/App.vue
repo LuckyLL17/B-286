@@ -30,7 +30,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
+import { ElMessage } from 'element-plus'
 import CodeEditor from './components/CodeEditor.vue'
 
 interface FileNode {
@@ -89,6 +90,23 @@ const closeFile = (file: FileNode) => {
     }
   }
 }
+
+const handleMainProcessMessage = (_event: any, message: string) => {
+  console.log('Received message from main process:', message)
+  ElMessage.info(`Main Process: ${message}`)
+}
+
+onMounted(() => {
+  if ((window as any).ipcRenderer) {
+    (window as any).ipcRenderer.on('main-process-message', handleMainProcessMessage)
+  }
+})
+
+onUnmounted(() => {
+  if ((window as any).ipcRenderer) {
+    (window as any).ipcRenderer.off('main-process-message', handleMainProcessMessage)
+  }
+})
 </script>
 
 <style scoped>
