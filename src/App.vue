@@ -23,6 +23,7 @@
       <el-footer height="25px" class="status-bar">
         <div class="status-item">main*</div>
         <div class="status-item">{{ currentFile?.language || 'Plain Text' }}</div>
+        <div v-if="mainMessage" class="status-item">{{ mainMessage }}</div>
         <div class="status-item right">Ln 1, Col 1</div>
       </el-footer>
     </el-container>
@@ -30,7 +31,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import CodeEditor from './components/CodeEditor.vue'
 
 interface FileNode {
@@ -39,6 +40,36 @@ interface FileNode {
   children?: FileNode[]
   content?: string
   language?: string
+}
+
+function useIpc() {
+  const mainMessage = ref<string>('')
+
+  const handleMessageFromMain = (_event: unknown, message: string) => {
+    mainMessage.value = message
+  }
+
+  const notifyReady = () => {
+    window.ipcRenderer?.send(window.IPC_CHANNELS.RENDERER_READY)
+  }
+
+  const getAppVersion = async (): Promise<string> => {
+    return (await window.ipcRenderer?.invoke(window.IPC_CHANNELS.GET_APP_VERSION)) as string
+  }
+
+  const getAppPath = async (name: string): Promise<string> => {
+    return (await window.ipcRenderer?.invoke(window.IPC_CHANNELS.GET_APP_PATH, name)) as string
+  }
+
+  const startListening = () => {
+    window.ipcRenderer?.on(window.IPC_CHANNELS.MAIN_PROCESS_MESSAGE, handleMessageFromMain)
+  }
+
+  const stopListening = () => {
+    window.ipcRenderer?.off(window.IPC_CHANNELS.MAIN_PROCESS_MESSAGE, handleMessageFromMain)
+  }
+
+  return { mainMessage, notifyReady, getAppVersion, getAppPath, startListening, stopListening }
 }
 
 const fileTree = ref<FileNode[]>([
@@ -89,6 +120,17 @@ const closeFile = (file: FileNode) => {
     }
   }
 }
+
+const { mainMessage, notifyReady, startListening, stopListening } = useIpc()
+
+onMounted(() => {
+  startListening()
+  notifyReady()
+})
+
+onBeforeUnmount(() => {
+  stopListening()
+})
 </script>
 
 <style scoped>

@@ -1,6 +1,7 @@
 import { app, BrowserWindow } from 'electron'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { IpcHandlerManager } from './ipc-handlers'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -39,9 +40,8 @@ function createWindow() {
     }
   })
 
-  // Test active push message to Renderer-process.
   win.webContents.on('did-finish-load', () => {
-    win?.webContents.send('main-process-message', (new Date).toLocaleString())
+    IpcHandlerManager.getInstance().registerHandlers(win)
   })
 
   if (VITE_DEV_SERVER_URL) {

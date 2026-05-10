@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import { IPC_CHANNELS } from './ipc-channels'
 
-// --------- Expose some API to the Renderer process ---------
 contextBridge.exposeInMainWorld('ipcRenderer', {
   on(...args: Parameters<typeof ipcRenderer.on>) {
     const [channel, listener] = args
@@ -18,7 +18,6 @@ contextBridge.exposeInMainWorld('ipcRenderer', {
     const [channel, ...omit] = args
     return ipcRenderer.invoke(channel, ...omit)
   },
-
-  // You can expose other apts you need here.
-  // ...
 })
+
+contextBridge.exposeInMainWorld('IPC_CHANNELS', IPC_CHANNELS)
