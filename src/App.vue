@@ -30,7 +30,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ElMessage } from 'element-plus'
 import CodeEditor from './components/CodeEditor.vue'
 
 interface FileNode {
@@ -89,6 +90,35 @@ const closeFile = (file: FileNode) => {
     }
   }
 }
+
+const handleMainProcessMessage = (_event: unknown, message: string) => {
+  console.log('Received message from main process:', message)
+  ElMessage.info(`主进程消息: ${message}`)
+}
+
+const handleFileOpened = (_event: unknown, result: { success: boolean; content?: string; error?: string }) => {
+  if (result.success) {
+    console.log('File opened:', result.content)
+    ElMessage.success('文件读取成功')
+  } else {
+    console.error('File open error:', result.error)
+    ElMessage.error('文件读取失败')
+  }
+}
+
+onMounted(() => {
+  if (window.ipcRenderer) {
+    window.ipcRenderer.on('main-process-message', handleMainProcessMessage)
+    window.ipcRenderer.on('file:opened', handleFileOpened)
+  }
+})
+
+onBeforeUnmount(() => {
+  if (window.ipcRenderer) {
+    window.ipcRenderer.off('main-process-message', handleMainProcessMessage)
+    window.ipcRenderer.off('file:opened', handleFileOpened)
+  }
+})
 </script>
 
 <style scoped>
